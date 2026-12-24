@@ -1,47 +1,33 @@
 cmake_minimum_required(VERSION 3.25)
 
-if(EXISTS ${CMAKE_CURRENT_LIST_DIR}/ndkpath.txt)
-    file (STRINGS "ndkpath.txt" CMAKE_ANDROID_NDK)
-endif()
-
-include (${CMAKE_CURRENT_LIST_DIR}/cmake/quest.cmake)
-
-project(conditional-dependencies)
+include(cmake/quest.cmake)
+project(conditional-dependencies LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-set(SOURCE_DIR ${CMAKE_CURRENT_LIST_DIR}/src)
-set(INCLUDE_DIR ${CMAKE_CURRENT_LIST_DIR}/include)
+set(toolchain_file "${CMAKE_CURRENT_SOURCE_DIR}/toolchain.json")
+if(NOT EXISTS "${toolchain_file}")
+    message(FATAL_ERROR "Run 'qpm2 restore' before configuring the tests")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${toolchain_file}")
+file(READ "${toolchain_file}" qpm)
+string(JSON package_id GET "${qpm}" packageId)
+string(JSON package_version GET "${qpm}" packageVersion)
+string(JSON shared_dir GET "${qpm}" sharedDir)
+string(JSON include_dir GET "${qpm}" includeDir)
+string(JSON scotland2 GET "${qpm}" linkedBinaries scotland2 0)
+file(TO_CMAKE_PATH "${scotland2}" scotland2)
 
-file(GLOB_RECURSE cpp_list ${SOURCE_DIR}/*.cpp)
+function(add_conddeps_test number source)
+    set(target "${package_id}-test-${number}")
+    add_library(${target} SHARED "${source}" src/another_testing_translationUnit.cpp)
+    target_include_directories(${target} PRIVATE "${shared_dir}" "${include_dir}")
+    target_compile_definitions(${target} PRIVATE MOD_ID="${package_id}" VERSION="${package_version}")
+    target_compile_options(${target} PRIVATE -O3 -fvisibility=hidden)
+    target_link_libraries(${target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${scotland2}" log dl)
+endfunction()
 
-include_directories(
-    ${INCLUDE_DIR}
-    ${SHARED_DIR}
-    ${EXTERN_DIR}/includes
-)
-
-add_compile_options(-O3 -fvisibility=hidden)
-
-add_compile_definitions(
-    MOD_ID="${PACKAGE_ID}"
-    VERSION="${PACKAGE_VERSION}"
-)
-
-add_link_options(-llog ${EXTERN_DIR}/libs/libsl2.so)
-
-add_library(
-    conditional-dependencies-test-1
-    SHARED
-    ${SOURCE_DIR}/test.cpp
-    ${SOURCE_DIR}/another_testing_translationUnit.cpp
-)
-
-add_library(
-    conditional-dependencies-test-2
-    SHARED
-    ${SOURCE_DIR}/test2.cpp
-    ${SOURCE_DIR}/another_testing_translationUnit.cpp
-)
+add_conddeps_test(1 src/test.cpp)
+add_conddeps_test(2 src/test2.cpp)

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.shared.schema.json",
+  "config": {
+    "configVersion": "2.0.0",
+    "id": "conditional-dependencies",
+    "version": "0.3.1",
+    "additionalData": {
+      "description": "Header-only C++ API for exposing and finding optional mod functions on Quest.",
+      "author": "",
+      "license": "",
+      "url": "https://github.com/bsq-ports/ConditionalDependencies"
+    },
+    "workspace": {
+      "scripts": {
+        "build": [
+          "pwsh ./build.ps1"
+        ]
+      },
+      "ndk": "^30.0.16248370",
+      "toolchainOut": "toolchain.json",
+      "cmake": false
+    },
+    "dependencies": {
+      "scotland2": {
+        "versionRange": "*",
+        "qmod": "none"
+      }
+    },
+    "devDependencies": {},
+    "dependenciesDirectory": "extern",
+    "sharedDirectory": "shared"
+  },
+  "restoredDependencies": {
+    "scotland2": {
+      "restoredVersion": "0.2.0",
+      "qpkgChecksum": "8beee8a6bda628d0aec930e28c8fbf5a826b2234338990c154d1e59beb53d1a9",
+      "restoredBinaries": [
+        "build/libsl2.so"
+      ],
+      "restoredEnv": {}
+    }
+  },
+  "env": {}
+}
